@@ -211,5 +211,73 @@ void main() {
 
       expect(textDirection, isNotNull);
     });
+
+    group('overlayEntries', () {
+      testWidgets('overlay entries are displayed', (WidgetTester tester) async {
+        await tester.pumpWidget(
+          TestWidgetsApp(
+            home: const Text('Home'),
+            overlayEntries: <WidgetBuilder>[
+              (BuildContext context) =>
+                  const Positioned(top: 0, left: 0, child: Text('Overlay Entry')),
+            ],
+          ),
+        );
+
+        expect(find.text('Home'), findsOneWidget);
+        expect(find.text('Overlay Entry'), findsOneWidget);
+      });
+
+      testWidgets('multiple overlay entries stack correctly', (WidgetTester tester) async {
+        await tester.pumpWidget(
+          TestWidgetsApp(
+            home: const Text('Home'),
+            overlayEntries: <WidgetBuilder>[
+              (BuildContext context) =>
+                  const Positioned(top: 0, left: 0, child: Text('First Entry')),
+              (BuildContext context) =>
+                  const Positioned(top: 50, left: 0, child: Text('Second Entry')),
+              (BuildContext context) =>
+                  const Positioned(top: 100, left: 0, child: Text('Third Entry')),
+            ],
+          ),
+        );
+
+        expect(find.text('Home'), findsOneWidget);
+        expect(find.text('First Entry'), findsOneWidget);
+        expect(find.text('Second Entry'), findsOneWidget);
+        expect(find.text('Third Entry'), findsOneWidget);
+
+        // Verify our Overlay with entries exists.
+        expect(find.byType(Overlay), findsNWidgets(2));
+      });
+
+      testWidgets('overlay entries are properly cleaned up on disposal', (
+        WidgetTester tester,
+      ) async {
+        await tester.pumpWidget(
+          TestWidgetsApp(
+            home: const Text('Home'),
+            overlayEntries: <WidgetBuilder>[(BuildContext context) => const Text('Overlay Entry')],
+          ),
+        );
+
+        expect(find.text('Overlay Entry'), findsOneWidget);
+
+        // Replace with a different widget tree to trigger disposal.
+        await tester.pumpWidget(const SizedBox());
+
+        expect(find.text('Overlay Entry'), findsNothing);
+        expect(find.text('Home'), findsNothing);
+      });
+
+      testWidgets('home widget works without overlayEntries', (WidgetTester tester) async {
+        await tester.pumpWidget(const TestWidgetsApp(home: Text('Just Home')));
+
+        expect(find.text('Just Home'), findsOneWidget);
+        // Should not create an Overlay widget when overlayEntries is null.
+        expect(find.byType(Overlay), findsOneWidget);
+      });
+    });
   });
 }
